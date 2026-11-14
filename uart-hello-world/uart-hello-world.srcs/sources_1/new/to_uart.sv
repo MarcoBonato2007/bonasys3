@@ -17,7 +17,7 @@ module to_uart(
 
     always_ff @(posedge clk) begin
         counter <= counter + 1;
-        if (counter >= 14'd10417) begin // 10417
+        if (counter >= 14'd10416) begin
             counter <= 0;
             if (remaining_to_send > 0) begin
                 RsTx <= byte_to_send[0];

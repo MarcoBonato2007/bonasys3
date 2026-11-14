@@ -19,7 +19,7 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-const logic [7:0] hello_world_ascii [12:0] = {
+const logic [7:0] hello_world_ascii [0:13] = {
     8'h48, // 'H'
     8'h65, // 'e'
     8'h6C, // 'l'
@@ -32,7 +32,8 @@ const logic [7:0] hello_world_ascii [12:0] = {
     8'h6C, // 'l'
     8'h64, // 'd'
     8'h21, // '!'
-    8'h0A // '\n'
+    8'h0A, // '\n'
+    8'h0D
 };
 
 module uart_hello_world(
@@ -71,12 +72,12 @@ module uart_hello_world(
         end
 
         // Sending to uart
-        if (num_pending > 0 && is_uart_ready) begin
+        if (num_pending > 0 && is_uart_ready && !send_to_uart) begin
             byte_to_send <= hello_world_ascii[ptr];
-            if (ptr == 12) begin
+            if (ptr == 13) begin
                 num_pending <= num_pending - 1;
             end
-            ptr <= (ptr + 1) % 13;
+            ptr <= (ptr + 1) % 14;
             send_to_uart <= 1;
         end
         else begin
