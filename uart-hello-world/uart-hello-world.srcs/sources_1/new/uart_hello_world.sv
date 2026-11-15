@@ -33,7 +33,7 @@ const logic [7:0] hello_world_ascii [0:13] = {
     8'h64, // 'd'
     8'h21, // '!'
     8'h0A, // '\n'
-    8'h0D
+    8'h0D  // '\r'
 };
 
 module uart_hello_world(

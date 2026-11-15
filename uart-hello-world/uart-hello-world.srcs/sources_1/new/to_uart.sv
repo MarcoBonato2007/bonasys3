@@ -1,6 +1,5 @@
 `timescale 1ns / 1ps
 
-
 // A module should only set receiving = 1 when ready = 1
 // Unexpected behaviour may occur if this is not respected
 module to_uart(
