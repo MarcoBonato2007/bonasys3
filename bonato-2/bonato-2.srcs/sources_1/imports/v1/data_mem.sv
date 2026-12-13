@@ -3,117 +3,91 @@
 `include "encodings.svh"
 
 // TODO:
-    // Identify the following:
-        // Which signals are input, output and inout
-        // Which signals should be read-only (e.g. rs_rx)
-        // For output signals, use registers to track their values so you can support reads
-        // Think about how to make inouts work
+    // Test everything with riscv-arch-test
+        // Make sure to limit test file memory range to 64 KiB
 
-    // Consider using logic[N:0] x instead of logic x[N:0]
-    // Figure out how to get vivado block RAM to work
-        // restrict the memory range (take in 32 bits, use only the bottom x bits)
-        // I will use 64 KiB for instructions and 64 KiB for data
-        // So instructions and data will have 16 address bits
-        // What signals does it take?
-    // If clocked, remove instr from its pipeline reg and pass it directly to the next stage
-        // always_ff @(posedge clk) begin
-        //     instr <= rom.exists(addr) ? rom[addr]: 32'b0; // modify to 16 bits only
-        // end
+    // Test that this synthesizes properly
+    // Design a basic test, e.g. address 0 can set LED's, write a basic program for this
+    // and compile it, test the hex, etc.
 
+    // After testing: create wrappers (interface) for three kinds of I/O ports:
+        // Read-only: ignore any write attempts, reads work as usual
+        // Inout:
+            // For each individual pin have two pins
+            // One decides whether the device is input/output, the other is for reading/writing
+        // Output: have internal registers that drive these signals (assign)
+            // then you can read/write to those registers directly
+            // Note: need to figure out proper default values to output to everything
+    // Then get the I/O to work in here
+
+// Acts as part of the mem_wb pipeline register
+// Addressing is only 16 bit (top 16 bits of addr are ignored)
 module data_mem (
     input logic clk,
 
+    // Processor signals
     input logic [31:0] addr,
     input mem_mode_e mem_mode,
-    input logic [2:0] funct3,
+    input size_e size,
     input logic [31:0] write_data,
+    output logic [31:0] mem_out
 
-    input logic sw[15:0],
-    input logic btn_c,
-    input logic btn_u, 
-    input logic btn_l,
-    input logic btn_r, 
-    input logic btn_d,
-    input logic ja[7:0],
-    input logic jb[7:0],
-    input logic jc[7:0],
-    input logic jxadx[7:0],
-    input logic rs_rx,
-    input logic ps2_clk,
-    input logic ps2_data,
-    input logic qspi_db[3:0],
-    input logic qspi_csn,
-    input logic [31:0] addr,
+    // // read-only I/O
+    // input logic [15:0] sw,
+    // input logic btn_c,
+    // input logic btn_u, 
+    // input logic btn_l,
+    // input logic btn_r, 
+    // input logic btn_d,
+    // input logic rs_rx,
 
-    output logic [31:0] mem_out, 
+    // // inout I/O
+    // inout logic [7:0] ja,
+    // inout logic [7:0] jb,
+    // inout logic [7:0] jc,
+    // inout logic [7:0] jxadc,
+    // inout logic ps2_clk,
+    // inout logic ps2_data,
+    // inout logic [3:0] qspi_db,
 
-    output logic led[15:0],
-    output logic seg[6:0], // could store this as 8 bits (combined with seg)
-    output logic dp,
-    output logic an[3:0],
-    output logic vga_red[3:0],
-    output logic vga_blue[3:0],
-    output logic vga_green[3:0],
-    output logic hsync,
-    output logic vsync,
-    output logic rs_tx
+    // // output I/O
+    // output logic [15:0] led,
+    // output logic [6:0] seg, // combined with seg into 8 bits
+    // output logic dp,
+    // output logic [3:0] an,
+    // output logic [3:0] vga_red,
+    // output logic [3:0] vga_blue,
+    // output logic [3:0] vga_green,
+    // output logic hsync,
+    // output logic vsync,
+    // output logic rs_tx,
+    // output logic qspi_csn
 );
-    // Associative array to simulate the entire 32-bit addressing space
-    logic [7:0] mem [logic [31:0]];
+    (* ram_style = "block" *) logic [31:0] mem [(1<<14)-1:0]; // 64 KiB
 
-    logic sign_ext = !funct3[2];
-    size_e size = size_e'(funct3[1:0]);
-
-    // Memory reads are combinational, can be easily changed later
-    // Just remember to remove mem_out from the pipeline reg
+    logic [3:0] we;
     always_comb begin
-        if (mem_mode == MEM_READ) begin
-            logic [31:0] temp;
-            unique case (size)
-                SIZE_BYTE: begin
-                    temp[7:0] = mem.exists(addr) ? mem[addr] : 8'b0;
-                    temp[31:8] = sign_ext ? {{24{temp[7]}}} : 24'b0;
-                end
-                SIZE_HALF: begin
-                    temp[7:0] = mem.exists(addr) ? mem[addr] : 8'b0;
-                    temp[15:8] = mem.exists(addr+1) ? mem[addr+1] : 8'b0;
-                    temp[31:16] = sign_ext ? {{16{temp[15]}}} : 16'b0;
-                end
-                SIZE_WORD: begin
-                    temp[7:0] = mem.exists(addr) ? mem[addr] : 8'b0;
-                    temp[15:8] = mem.exists(addr+1) ? mem[addr+1] : 8'b0;
-                    temp[23:16] = mem.exists(addr+2) ? mem[addr+2] : 8'b0;
-                    temp[31:24] = mem.exists(addr+3) ? mem[addr+3] : 8'b0;
-                end
-                default: begin 
-                    temp = 32'b0;
-                end
-            endcase
-            mem_out = temp;
-        end
+        we = 4'b0;
+        unique case (size)
+            SIZE_BYTE: we[addr[1:0]] = 1'b1;
+            SIZE_HALF: we[addr[1]*2 +: 2] = 2'b11;
+            SIZE_WORD: we = 4'b1111;
+        endcase
     end
 
     always_ff @(posedge clk) begin
-        /* verilator lint_off BLKSEQ */
-        if (mem_mode == MEM_WRITE) begin
-            unique case (size)
-                SIZE_BYTE: begin
-                    mem[addr] = write_data[7:0];
-                end
-                SIZE_HALF: begin
-                    mem[addr] = write_data[7:0];
-                    mem[addr+1] = write_data[15:8];
-                end
-                SIZE_WORD: begin
-                    mem[addr] = write_data[7:0];
-                    mem[addr+1] = write_data[15:8];
-                    mem[addr+2] = write_data[23:16];
-                    mem[addr+3] = write_data[31:24];
-                end
-                default: begin end
-            endcase
+        if (mem_mode == MEM_READ) begin
+            // word/half/byte read is done by extractor.sv module in writeback stage
+            mem_out <= mem[addr[15:2]];
         end
-        /* verilator lint_on BLKSEQ */
+        else if (mem_mode == MEM_WRITE) begin
+            integer i;
+            for (i=0; i<4; i=i+1) begin
+                if (we[i]) begin
+                    mem[addr[15:2]][i*8 +: 8] <= write_data[i*8 +: 8];
+                end
+            end
+        end
     end
 
 endmodule

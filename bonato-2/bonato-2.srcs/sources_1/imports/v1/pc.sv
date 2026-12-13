@@ -11,9 +11,10 @@ module pc (
     always_ff @(posedge clk) begin
         if (rst) begin
             currentpc <= 32'b0;
-        end else if (we) begin
+        end
+        else if (we) begin
             // quietly handle pc alignment, may trap in future
-            currentpc <= nextpc[31:0];
+            currentpc <= nextpc;
         end
     end
     

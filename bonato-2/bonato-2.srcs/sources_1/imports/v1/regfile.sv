@@ -18,7 +18,7 @@ module regfile (
 
     always_ff @(posedge clk) begin
         if (rd != 5'b0) begin
-            registers[rd] <= write_data; // Write to the selected register
+            registers[rd] <= write_data; // write
         end
     end
     

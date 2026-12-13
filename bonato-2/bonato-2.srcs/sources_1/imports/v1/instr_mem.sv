@@ -1,23 +1,20 @@
 `timescale 1ns/1ps
 `default_nettype none
 
+// Acts as part of the if_id pipeline register
 module instr_mem (
+    input logic clk,
     input logic [31:0] addr,
     output logic [31:0] instr
-);
-    // Associative array to simulate the entire 32-bit addressing space
-    // program is loaded in externally by a testbench
-    logic [31:0] rom [logic [31:0]];
+); 
+    (* ram_style = "block" *) logic [31:0] rom [(1<<14)-1:0]; // 64 KiB
 
-    // rom has 0, 1, 2, ... addresses but instructions have 0, 4, 8, ... addresses, so >> 2
-    assign instr = rom.exists(addr >> 2) ? rom[addr >> 2] : 32'b0;
+    initial begin
+        $readmemh("test_program.hex", rom);
+    end
 
-
-    // If you want to have clocked memory, then remove instr from pipeline reg
-    // The clocking of the memory acts as a pipeline register by itself
-
-    // always_ff @(posedge clk) begin
-    //     instr <= rom.exists(addr) ? rom[addr]: 32'b0; 
-    // end
+    always_ff @(posedge clk) begin
+        instr <= rom[addr[15:2]];
+    end
 
 endmodule
