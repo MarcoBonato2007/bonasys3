@@ -3,9 +3,6 @@
 `include "encodings.svh"
 
 // TODO:
-    // Test everything with riscv-arch-test
-        // Make sure to limit test file memory range to 64 KiB
-
     // Test that this synthesizes properly
     // Design a basic test, e.g. address 0 can set LED's, write a basic program for this
     // and compile it, test the hex, etc.
