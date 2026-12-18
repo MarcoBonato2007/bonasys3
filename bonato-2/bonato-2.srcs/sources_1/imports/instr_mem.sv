@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Acts as part of the if_id pipeline register
 module instr_mem (

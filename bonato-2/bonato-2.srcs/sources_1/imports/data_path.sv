@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 `include "encodings.svh"
 
 module data_path (
@@ -234,6 +233,7 @@ module data_path (
             RF_SEL_ALU_OUT: rf_write_data_wb = mem_wb_q.alu_out;
             RF_SEL_MEM_OUT: rf_write_data_wb = extracted_mem_out;
             RF_SEL_PC_PLUS4: rf_write_data_wb = mem_wb_q.pcplus4;
+            default: rf_write_data_wb = mem_wb_q.alu_out;
         endcase
     end
 

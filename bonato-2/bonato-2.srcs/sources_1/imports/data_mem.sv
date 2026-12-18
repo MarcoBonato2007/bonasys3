@@ -1,11 +1,11 @@
 `timescale 1ns/1ps
-`default_nettype none
 `include "encodings.svh"
 
 // TODO:
-    // Test that this synthesizes properly
-    // Design a basic test, e.g. address 0 can set LED's, write a basic program for this
-    // and compile it, test the hex, etc.
+    // Design a basic test, get it to synthesize and everything
+        // Connect address 0 to LED's (actually nope)
+        // Compile a C file that turns an LED on and off
+        // Put it in a hex file for instr_mem, and test
 
     // After testing: create wrappers (interface) for three kinds of I/O ports:
         // Read-only: ignore any write attempts, reads work as usual
@@ -69,6 +69,7 @@ module data_mem (
             SIZE_BYTE: we[addr[1:0]] = 1'b1;
             SIZE_HALF: we[addr[1]*2 +: 2] = 2'b11;
             SIZE_WORD: we = 4'b1111;
+            default: we = 4'b1111;
         endcase
     end
 

@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-`default_nettype none
+`include "encodings.svh"
 
 module alu (
     input logic [31:0] a,
